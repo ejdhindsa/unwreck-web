@@ -19,6 +19,7 @@
         "syncApiClient": "openapi-typescript \"${OPENAPI_SPEC:-../unwreck-api/openApiSpec.json}\" -o src/api/generatedSchema.d.ts"
     },
     "dependencies": {
+        "@lucide/vue": "^1.88.0",
         "@unwreck/core": "^1.0.1",
         "openapi-fetch": "^0.17.0",
         "sass": "^1.108.2",
