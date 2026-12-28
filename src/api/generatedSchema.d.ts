@@ -61,6 +61,192 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/repositories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Return all repositories */
+        get: {
+            parameters: {
+                query?: {
+                    sort?: "updated" | "commits";
+                    language?: string;
+                    includeArchived?: "true" | "false";
+                    pinned?: "true" | "false";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            repositories: {
+                                id: string;
+                                slug: string;
+                                name: string;
+                                fullName: string;
+                                description: string | null;
+                                url: string;
+                                homepageUrl: string | null;
+                                defaultBranch: string;
+                                primaryLanguage: string | null;
+                                primaryLanguageColor: string | null;
+                                topics: string[];
+                                licenseSpdx: string | null;
+                                starsCount: number;
+                                forksCount: number;
+                                openIssuesCount: number;
+                                totalCommitCount: number;
+                                mergedPrCount: number;
+                                isArchived: boolean;
+                                isPinned: boolean;
+                                /** Format: date-time */
+                                githubCreatedAt: string;
+                                /** Format: date-time */
+                                githubUpdatedAt: string;
+                                /** Format: date-time */
+                                pushedAt: string;
+                                /** Format: date-time */
+                                syncedAt: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/repositories/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Return a repository */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            slug: string;
+                            name: string;
+                            fullName: string;
+                            description: string | null;
+                            url: string;
+                            homepageUrl: string | null;
+                            defaultBranch: string;
+                            primaryLanguage: string | null;
+                            primaryLanguageColor: string | null;
+                            topics: string[];
+                            licenseSpdx: string | null;
+                            starsCount: number;
+                            forksCount: number;
+                            openIssuesCount: number;
+                            totalCommitCount: number;
+                            mergedPrCount: number;
+                            isArchived: boolean;
+                            isPinned: boolean;
+                            /** Format: date-time */
+                            githubCreatedAt: string;
+                            /** Format: date-time */
+                            githubUpdatedAt: string;
+                            /** Format: date-time */
+                            pushedAt: string;
+                            /** Format: date-time */
+                            syncedAt: string;
+                            readmeMarkdown: string | null;
+                            pullRequests: {
+                                id: string;
+                                number: number;
+                                title: string;
+                                body: string | null;
+                                url: string;
+                                authorLogin: string | null;
+                                /** Format: date-time */
+                                mergedAt: string;
+                                mergeCommitSha: string | null;
+                                additions: number;
+                                deletions: number;
+                                changedFiles: number;
+                            }[];
+                            commits: {
+                                sha: string;
+                                messageHeadline: string;
+                                messageBody: string | null;
+                                url: string;
+                                authorName: string;
+                                authorLogin: string | null;
+                                additions: number;
+                                deletions: number;
+                                /** Format: date-time */
+                                committedAt: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Moved permanently to the current slug */
+                301: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            type: string;
+                            title: string;
+                            status: number;
+                            detail: string;
+                            code: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
