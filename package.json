@@ -23,6 +23,8 @@
         "@fontsource/ubuntu-mono": "^6.0.0",
         "@lucide/vue": "^1.88.0",
         "@unwreck/core": "^2.0.0",
+        "dompurify": "^3.5.2",
+        "marked": "^18.4.5",
         "openapi-fetch": "^0.17.0",
         "sass": "^1.108.2",
         "vue": "^3.5.47",
