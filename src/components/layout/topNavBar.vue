@@ -1,31 +1,11 @@
 <script setup lang="ts">
 import { Moon, Sun, Wrench } from "@lucide/vue";
-import { resolve, setTheme, type ResolvedTheme } from "@unwreck/core/theme";
-import { ref } from "vue";
 import { RouterLink } from "vue-router";
+import { useTheme } from "../../composables/useTheme";
 import { Routes } from "../../router/routes";
+import settingsMenu from "./settingsMenu.vue";
 
-const currentTheme = ref<ResolvedTheme>(
-    typeof window !== "undefined" && typeof window.matchMedia === "function"
-        ? resolve()
-        : "light",
-);
-
-const toggleTheme = () => {
-    const nextTheme: ResolvedTheme =
-        currentTheme.value === "dark" ? "light" : "dark";
-
-    const applyTheme = () => {
-        setTheme(nextTheme);
-        currentTheme.value = nextTheme;
-    };
-
-    if (document.startViewTransition) {
-        document.startViewTransition(applyTheme);
-    } else {
-        applyTheme();
-    }
-};
+const { currentTheme, toggleTheme } = useTheme();
 </script>
 
 <template>
@@ -44,7 +24,11 @@ const toggleTheme = () => {
                 <button
                     type="button"
                     class="themeButton"
-                    aria-label="Toggle theme"
+                    :aria-label="
+                        currentTheme === 'dark'
+                            ? 'Switch to light mode'
+                            : 'Switch to dark mode'
+                    "
                     @click="toggleTheme"
                 >
                     <Transition name="themeIcon" mode="out-in">
@@ -58,6 +42,8 @@ const toggleTheme = () => {
                         </span>
                     </Transition>
                 </button>
+
+                <settingsMenu />
             </div>
         </div>
     </header>
@@ -140,7 +126,7 @@ const toggleTheme = () => {
 .headerActions {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 8px;
 }
 
 .themeButton {
@@ -152,7 +138,7 @@ const toggleTheme = () => {
     border-radius: 6px;
     background-color: var(--uw-bg-subtle);
     color: var(--uw-fg-default);
-    border: 1px solid var(--uw-border-subtle);
+    border: 1px solid var(--uw-border-control);
     cursor: pointer;
     overflow: hidden;
     transition: background-color 0.15s ease;
