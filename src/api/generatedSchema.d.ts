@@ -247,6 +247,81 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Returns operator card and overview */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operatorCard: {
+                                name: string;
+                                headline: string;
+                                summary: string;
+                                /** Format: uri */
+                                websiteUrl: string;
+                                /** Format: uri */
+                                githubUrl: string;
+                            };
+                            pinnedRepositories: {
+                                id: string;
+                                slug: string;
+                                name: string;
+                                fullName: string;
+                                description: string | null;
+                                url: string;
+                                homepageUrl: string | null;
+                                defaultBranch: string;
+                                primaryLanguage: string | null;
+                                primaryLanguageColor: string | null;
+                                topics: string[];
+                                licenseSpdx: string | null;
+                                starsCount: number;
+                                forksCount: number;
+                                openIssuesCount: number;
+                                totalCommitCount: number;
+                                mergedPrCount: number;
+                                isArchived: boolean;
+                                isPinned: boolean;
+                                /** Format: date-time */
+                                githubCreatedAt: string;
+                                /** Format: date-time */
+                                githubUpdatedAt: string;
+                                /** Format: date-time */
+                                pushedAt: string;
+                                /** Format: date-time */
+                                syncedAt: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
