@@ -8,12 +8,18 @@ importers:
 
   .:
     dependencies:
+      '@fontsource-variable/ibm-plex-sans':
+        specifier: ^6.0.1
+        version: 6.0.1
+      '@fontsource/ubuntu-mono':
+        specifier: ^6.0.0
+        version: 6.0.0
       '@lucide/vue':
         specifier: ^1.88.0
         version: 1.88.0(vue@3.5.47(typescript@5.9.3))
       '@unwreck/core':
-        specifier: ^1.0.1
-        version: 1.0.1(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2))
+        specifier: ^2.0.0
+        version: 2.0.0(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2))
       openapi-fetch:
         specifier: ^0.17.0
         version: 0.17.0
@@ -169,6 +175,12 @@ packages:
     peerDependenciesMeta:
       '@noble/hashes':
         optional: true
+
+  '@fontsource-variable/ibm-plex-sans@6.0.1':
+    resolution: {integrity: sha512-1JKylNcfUTqACAuvHqRrbdDrBOzDWximB7Ja8hkjTccIbOTi71I98LIet5qVmV0UO7HZ7D3r+lc7Yyy+Wo0WCQ==}
+
+  '@fontsource/ubuntu-mono@6.0.0':
+    resolution: {integrity: sha512-0p/e41ypqHJxhC65Sd9B0jo+xTJfbiSiN+8/4cl1egBPJPzqrL+I1NO/0FYN6VvQtlHTdU6eaEIaFw0DppeHSA==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -503,8 +515,8 @@ packages:
     resolution: {integrity: sha512-uuz/zMKujKQzgU4k5ehS/H85l1tWgRq6W4Lk2YsQqPeNwM4YuiP1ri/jlhow3UZvGOdbVuphzKLojMml5YTEJQ==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
 
-  '@unwreck/core@1.0.1':
-    resolution: {integrity: sha512-rHJg2Qbw9urXLlgJpJbK2E4qtasFTOMa0RY3DiG0kSgg+gYEyWPfGZbxXVtqIatMAv77k8y4PhtCKees767sQA==}
+  '@unwreck/core@2.0.0':
+    resolution: {integrity: sha512-e1pxnDbhQxaGXOqCa5lHXqZB3WGSR5Jfwj+P1bNy+a+c7Y+G1hye0SX3yv7pPlu4EAQtoySx0gRwNCFkkw96Yg==}
     engines: {node: '>=22'}
     peerDependencies:
       vite: '>=6'
@@ -1645,6 +1657,10 @@ snapshots:
 
   '@exodus/bytes@1.16.0': {}
 
+  '@fontsource-variable/ibm-plex-sans@6.0.1': {}
+
+  '@fontsource/ubuntu-mono@6.0.0': {}
+
   '@humanfs/core@0.19.2':
     dependencies:
       '@humanfs/types': 0.15.0
@@ -1940,7 +1956,7 @@ snapshots:
       '@typescript-eslint/types': 8.75.0
       eslint-visitor-keys: 5.0.1
 
-  '@unwreck/core@1.0.1(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2))':
+  '@unwreck/core@2.0.0(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2))':
     optionalDependencies:
       vite: 8.4.1(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)
 
