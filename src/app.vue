@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import siteFooter from "./components/layout/siteFooter.vue";
+import toastContainer from "./components/layout/toastContainer.vue";
 import topNavBar from "./components/layout/topNavBar.vue";
 </script>
 
@@ -10,6 +11,7 @@ import topNavBar from "./components/layout/topNavBar.vue";
             <RouterView />
         </main>
         <siteFooter />
+        <toastContainer />
     </div>
 </template>
 

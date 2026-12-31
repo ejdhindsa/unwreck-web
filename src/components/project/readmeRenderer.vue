@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { useToast } from "../../composables/useToast";
 import { renderReadme } from "../../utils/renderReadme";
 
 const COPY_RESET_DELAY_MS = 1500;
 
 const props = defineProps<{ markdown: string }>();
+const { successToast, errorToast } = useToast();
 
 const containerRef = ref<HTMLElement | null>(null);
 const renderedHtml = computed(() => renderReadme(props.markdown));
@@ -42,12 +44,14 @@ function setCopyResult(
         button.classList.add("copied");
         button.classList.remove("copyFailed");
         copyAnnouncement.value = "Code copied to clipboard.";
+        successToast("Code copied to clipboard.");
     } else {
         button.textContent = "Failed";
         button.setAttribute("aria-label", "Failed to copy code");
         button.classList.add("copyFailed");
         button.classList.remove("copied");
         copyAnnouncement.value = "Failed to copy code.";
+        errorToast("Failed to copy code.");
     }
 
     const existingTimer = copyTimers.get(button);
