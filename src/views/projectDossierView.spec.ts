@@ -68,6 +68,11 @@ async function mountDossierAt(path: string) {
         history: createMemoryHistory(),
         routes: [
             {
+                path: "/",
+                name: Routes.Home,
+                component: { render: () => null },
+            },
+            {
                 path: "/projects/:repo",
                 name: Routes.ProjectDossier,
                 component: projectDossierView,
@@ -152,6 +157,7 @@ describe("projectDossierView", () => {
         expect(
             mounted.host.querySelector('[aria-label="Loading repository dossier"]'),
         ).toBeNull();
+        expect(mounted.host.querySelector(".archivedBanner")).toBeNull();
         expect(mounted.host.textContent).toContain("Hello from README.");
         expect(mounted.host.querySelectorAll(".prItem")).toHaveLength(10);
         expect(mounted.host.querySelectorAll(".commitItem")).toHaveLength(5);
@@ -162,7 +168,7 @@ describe("projectDossierView", () => {
         mounted.unmount();
     });
 
-    it("supports retrying transient failures and hides Retry on 404 responses", async () => {
+    it("supports retrying transient failures and renders notFoundView on 404 responses", async () => {
         const getSpy = vi
             .spyOn(apiClient, "GET")
             .mockResolvedValueOnce({
@@ -209,8 +215,12 @@ describe("projectDossierView", () => {
         await Promise.resolve();
         await nextTick();
 
-        expect(mounted.host.textContent).toContain("Repository not found.");
+        expect(mounted.host.querySelector(".notFoundView")).not.toBeNull();
+        expect(mounted.host.querySelector(".errorPanel")).toBeNull();
         expect(mounted.host.querySelector(".retryButton")).toBeNull();
+        expect(mounted.router.currentRoute.value.fullPath).toBe(
+            "/projects/ghost",
+        );
 
         mounted.unmount();
     });
@@ -343,7 +353,7 @@ describe("projectDossierView", () => {
         mounted.unmount();
     });
 
-    it("switches mobile tabs between README, PRs, and Commits and defaults to PRs when README is absent", async () => {
+    it("switches mobile tabs between README/Overview, PRs, and Commits and renders metadata fallback when README is absent", async () => {
         vi.spyOn(apiClient, "GET")
             .mockResolvedValueOnce({
                 data: createDossierFixture({ id: "repo-with-readme" }),
@@ -354,6 +364,7 @@ describe("projectDossierView", () => {
                 data: createDossierFixture({
                     id: "repo-no-readme",
                     slug: "no-readme",
+                    description: null,
                     readmeMarkdown: null,
                 }),
                 error: undefined,
@@ -369,6 +380,7 @@ describe("projectDossierView", () => {
             mounted.host.querySelectorAll<HTMLButtonElement>(".mobileTab"),
         );
         expect(tabs).toHaveLength(3);
+        expect(tabs[0]?.textContent).toContain("README");
         expect(tabs[0]?.getAttribute("aria-pressed")).toBe("true");
         expect(
             mounted.host
@@ -394,9 +406,95 @@ describe("projectDossierView", () => {
         const tabsWithoutReadme = Array.from(
             mounted.host.querySelectorAll<HTMLButtonElement>(".mobileTab"),
         );
-        expect(tabsWithoutReadme).toHaveLength(2);
-        expect(tabsWithoutReadme[0]?.textContent).toContain("PRs");
+        expect(tabsWithoutReadme).toHaveLength(3);
+        expect(tabsWithoutReadme[0]?.textContent).toContain("Overview");
         expect(tabsWithoutReadme[0]?.getAttribute("aria-pressed")).toBe("true");
+        expect(mounted.host.querySelector(".readmeSection")).toBeNull();
+
+        const metadataFallback = mounted.host.querySelector(".metadataSection");
+        expect(metadataFallback).not.toBeNull();
+        expect(metadataFallback?.classList.contains("mobileHidden")).toBe(
+            false,
+        );
+        expect(metadataFallback?.textContent).toContain(
+            "This repository has no README on GitHub.",
+        );
+        expect(metadataFallback?.textContent).toContain(
+            "No description provided.",
+        );
+        expect(metadataFallback?.textContent).toContain("GPL-3.0-or-later");
+
+        mounted.unmount();
+    });
+
+    it("shows the ARCHIVED banner only for archived repositories", async () => {
+        vi.spyOn(apiClient, "GET")
+            .mockResolvedValueOnce({
+                data: createDossierFixture({
+                    id: "repo-archived",
+                    slug: "ejdhindsa.github.io",
+                    name: "ejdhindsa.github.io",
+                    isArchived: true,
+                }),
+                error: undefined,
+                response: new Response(null, { status: 200 }),
+            } as Awaited<ReturnType<typeof apiClient.GET>>)
+            .mockResolvedValueOnce({
+                data: createDossierFixture({
+                    id: "repo-active",
+                    slug: "unwreck-api",
+                    isArchived: false,
+                }),
+                error: undefined,
+                response: new Response(null, { status: 200 }),
+            } as Awaited<ReturnType<typeof apiClient.GET>>);
+
+        const mounted = await mountDossierAt("/projects/ejdhindsa.github.io");
+        await Promise.resolve();
+        await Promise.resolve();
+        await nextTick();
+
+        const banner = mounted.host.querySelector(".archivedBanner");
+        expect(banner).not.toBeNull();
+        expect(banner?.getAttribute("role")).toBe("status");
+        expect(banner?.textContent).toContain("ARCHIVED");
+
+        await mounted.router.push("/projects/unwreck-api");
+        await Promise.resolve();
+        await Promise.resolve();
+        await nextTick();
+
+        expect(mounted.host.querySelector(".archivedBanner")).toBeNull();
+
+        mounted.unmount();
+    });
+
+    it("replaces the URL with the canonical slug on rename redirects without re-fetching", async () => {
+        vi.useRealTimers();
+
+        const getSpy = vi.spyOn(apiClient, "GET").mockResolvedValueOnce({
+            data: createDossierFixture({
+                id: "repo-renamed",
+                slug: "new-slug",
+                name: "new-slug",
+            }),
+            error: undefined,
+            response: new Response(null, { status: 200 }),
+        } as Awaited<ReturnType<typeof apiClient.GET>>);
+
+        const mounted = await mountDossierAt(
+            "/projects/old-slug?lens=developer#overview",
+        );
+
+        await vi.waitFor(() => {
+            expect(mounted.router.currentRoute.value.fullPath).toBe(
+                "/projects/new-slug?lens=developer#overview",
+            );
+        });
+        await nextTick();
+
+        expect(getSpy).toHaveBeenCalledTimes(1);
+        expect(mounted.host.textContent).toContain("new-slug");
 
         mounted.unmount();
     });
