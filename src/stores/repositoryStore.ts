@@ -8,6 +8,7 @@ export const useRepositoryStore = defineStore("repository", () => {
     const dossier = ref<RepositoryDossier | null>(null);
     const errorMessage = ref<string | null>(null);
     const canRetry = ref(false);
+    const isNotFound = ref(false);
 
     let activeController: AbortController | null = null;
     const dossierBySlug = new Map<string, RepositoryDossier>();
@@ -24,11 +25,12 @@ export const useRepositoryStore = defineStore("repository", () => {
         const slug = rawSlug.trim().toLowerCase();
         errorMessage.value = null;
         canRetry.value = false;
+        isNotFound.value = false;
 
         if (!slug) {
             dossier.value = null;
             isLoading.value = false;
-            errorMessage.value = "No repository specified.";
+            isNotFound.value = true;
             return;
         }
 
@@ -47,7 +49,7 @@ export const useRepositoryStore = defineStore("repository", () => {
         dossier.value = null;
 
         try {
-            const { data, error, response } = await apiClient.GET("/api/repositories/{slug}", { params: { path: { slug } }, signal: controller.signal });
+            const { data, response } = await apiClient.GET("/api/repositories/{slug}", { params: { path: { slug } }, signal: controller.signal });
             if (controller.signal.aborted) {
                 return;
             }
@@ -58,7 +60,8 @@ export const useRepositoryStore = defineStore("repository", () => {
                 dossier.value = data;
             }
             else if (response.status === 404) {
-                errorMessage.value = error?.detail ?? "Repository not found.";
+                dossierBySlug.delete(slug);
+                isNotFound.value = true;
             }
             else {
                 errorMessage.value = "Could not load repository dossier.";
@@ -86,6 +89,7 @@ export const useRepositoryStore = defineStore("repository", () => {
         dossier,
         errorMessage,
         canRetry,
+        isNotFound,
         loadDossier,
         abortDossierLoad,
     };

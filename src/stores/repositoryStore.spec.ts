@@ -56,7 +56,8 @@ describe("useRepositoryStore", () => {
         expect(getSpy).not.toHaveBeenCalled();
         expect(store.dossier).toBeNull();
         expect(store.isLoading).toBe(false);
-        expect(store.errorMessage).toBe("No repository specified.");
+        expect(store.isNotFound).toBe(true);
+        expect(store.errorMessage).toBeNull();
         expect(store.canRetry).toBe(false);
     });
 
@@ -84,28 +85,64 @@ describe("useRepositoryStore", () => {
         expect(getSpy).toHaveBeenCalledTimes(2);
     });
 
-    it("handles 404 responses without enabling retry", async () => {
-        vi.spyOn(apiClient, "GET").mockResolvedValue({
-            data: undefined,
-            error: {
-                type: "about:blank",
-                title: "Repository not found",
-                status: 404,
-                detail: 'No repository found for slug "missing"',
-                code: "REPOSITORY_NOT_FOUND",
-            },
-            response: new Response(null, { status: 404 }),
-        } as Awaited<ReturnType<typeof apiClient.GET>>);
+    it("marks 404 responses as not found, evicts stale cache entries, and resets on subsequent loads", async () => {
+        const fixture = createDossierFixture({ slug: "ephemeral" });
+        const getSpy = vi
+            .spyOn(apiClient, "GET")
+            .mockResolvedValueOnce({
+                data: fixture,
+                error: undefined,
+                response: new Response(null, { status: 200 }),
+            } as Awaited<ReturnType<typeof apiClient.GET>>)
+            .mockResolvedValueOnce({
+                data: undefined,
+                error: {
+                    type: "about:blank",
+                    title: "Repository not found",
+                    status: 404,
+                    detail: 'No repository found for slug "ephemeral"',
+                    code: "REPOSITORY_NOT_FOUND",
+                },
+                response: new Response(null, { status: 404 }),
+            } as Awaited<ReturnType<typeof apiClient.GET>>)
+            .mockResolvedValueOnce({
+                data: undefined,
+                error: {
+                    type: "about:blank",
+                    title: "Repository not found",
+                    status: 404,
+                    detail: 'No repository found for slug "ephemeral"',
+                    code: "REPOSITORY_NOT_FOUND",
+                },
+                response: new Response(null, { status: 404 }),
+            } as Awaited<ReturnType<typeof apiClient.GET>>)
+            .mockResolvedValueOnce({
+                data: createDossierFixture({ slug: "unwreck-api" }),
+                error: undefined,
+                response: new Response(null, { status: 200 }),
+            } as Awaited<ReturnType<typeof apiClient.GET>>);
 
         const store = useRepositoryStore();
-        await store.loadDossier("missing");
 
+        await store.loadDossier("ephemeral");
+        expect(store.dossier).toEqual(fixture);
+        expect(store.isNotFound).toBe(false);
+
+        await store.loadDossier("ephemeral", true);
         expect(store.dossier).toBeNull();
-        expect(store.errorMessage).toBe(
-            'No repository found for slug "missing"',
-        );
+        expect(store.isNotFound).toBe(true);
+        expect(store.errorMessage).toBeNull();
         expect(store.canRetry).toBe(false);
         expect(store.isLoading).toBe(false);
+
+        await store.loadDossier("ephemeral");
+        expect(getSpy).toHaveBeenCalledTimes(3);
+        expect(store.dossier).toBeNull();
+        expect(store.isNotFound).toBe(true);
+
+        await store.loadDossier("unwreck-api");
+        expect(store.isNotFound).toBe(false);
+        expect(store.dossier?.slug).toBe("unwreck-api");
     });
 
     it("enables retry on 5xx responses and network failures", async () => {
