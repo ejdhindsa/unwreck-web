@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp, defineComponent, h, nextTick, ref } from "vue";
+import { ToastType, useToast } from "../../composables/useToast";
 import readmeRenderer from "./readmeRenderer.vue";
 
 function mountRenderer(initialMarkdown: string) {
@@ -31,6 +32,7 @@ describe("readmeRenderer", () => {
 
     beforeEach(() => {
         vi.useFakeTimers();
+        useToast().clearToasts();
         writeText.mockReset().mockResolvedValue(undefined);
 
         Object.defineProperty(navigator, "clipboard", {
@@ -40,6 +42,7 @@ describe("readmeRenderer", () => {
     });
 
     afterEach(() => {
+        useToast().clearToasts();
         vi.useRealTimers();
         document.body.innerHTML = "";
     });
@@ -69,6 +72,12 @@ describe("readmeRenderer", () => {
         expect(button?.classList.contains("copied")).toBe(true);
         expect(statusRegion?.textContent?.trim()).toBe(
             "Code copied to clipboard.",
+        );
+        expect(useToast().toasts.value).toContainEqual(
+            expect.objectContaining({
+                type: ToastType.Success,
+                message: "Code copied to clipboard.",
+            }),
         );
 
         vi.advanceTimersByTime(1500);
@@ -111,6 +120,12 @@ describe("readmeRenderer", () => {
         expect(button?.getAttribute("aria-label")).toBe("Failed to copy code");
         expect(button?.classList.contains("copyFailed")).toBe(true);
         expect(statusRegion?.textContent?.trim()).toBe("Failed to copy code.");
+        expect(useToast().toasts.value).toContainEqual(
+            expect.objectContaining({
+                type: ToastType.Error,
+                message: "Failed to copy code.",
+            }),
+        );
 
         vi.advanceTimersByTime(1500);
         await nextTick();
