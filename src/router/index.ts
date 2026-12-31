@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from "vue-router";
 import homeView from "../views/homeView.vue";
 import notFoundView from "../views/notFoundView.vue";
 import projectDossierView from "../views/projectDossierView.vue";
+import projectsIndexView from "../views/projectsIndexView.vue";
 import { Routes } from "./routes";
 
 export const router = createRouter({
@@ -12,6 +13,12 @@ export const router = createRouter({
             component: homeView,
             name: Routes.Home,
             meta: { title: "Home" },
+        },
+        {
+            path: "/projects",
+            component: projectsIndexView,
+            name: Routes.Projects,
+            meta: { title: "Projects" },
         },
         {
             path: "/projects/:repo",
@@ -26,9 +33,12 @@ export const router = createRouter({
             meta: { title: "404 Not Found" },
         },
     ],
-    scrollBehavior(_to, _from, savedPosition) {
+    scrollBehavior(to, from, savedPosition) {
         if (savedPosition) {
             return savedPosition;
+        }
+        if (to.path === from.path && !to.hash) {
+            return false;
         }
         return { top: 0, behavior: "smooth" };
     },

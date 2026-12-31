@@ -1,24 +1,44 @@
 <script setup lang="ts">
 import { Moon, Sun, Wrench } from "@lucide/vue";
-import { RouterLink } from "vue-router";
+import { computed } from "vue";
+import { RouterLink, useRoute } from "vue-router";
 import { useTheme } from "../../composables/useTheme";
 import { Routes } from "../../router/routes";
 import settingsMenu from "./settingsMenu.vue";
 
+const route = useRoute();
 const { currentTheme, toggleTheme } = useTheme();
+
+const isProjectsRoute = computed(
+    () =>
+        route.name === Routes.Projects ||
+        route.name === Routes.ProjectDossier,
+);
 </script>
 
 <template>
     <header class="appHeader">
         <div class="headerContainer">
-            <RouterLink :to="{ name: Routes.Home }" class="brandLink">
-                <span class="logoIcon">
-                    <Wrench :size="20" :stroke-width="2.25" class="iconSvg" />
-                </span>
-                <span class="brandText">
-                    unwreck<span class="brandAccent">.dev</span>
-                </span>
-            </RouterLink>
+            <div class="headerLeft">
+                <RouterLink :to="{ name: Routes.Home }" class="brandLink">
+                    <span class="logoIcon">
+                        <Wrench :size="20" :stroke-width="2.25" class="iconSvg" />
+                    </span>
+                    <span class="brandText">
+                        unwreck<span class="brandAccent">.dev</span>
+                    </span>
+                </RouterLink>
+
+                <nav class="headerNav">
+                    <RouterLink
+                        :to="{ name: Routes.Projects }"
+                        class="navLink"
+                        :class="{ active: isProjectsRoute }"
+                    >
+                        Projects
+                    </RouterLink>
+                </nav>
+            </div>
 
             <div class="headerActions">
                 <button
@@ -62,12 +82,24 @@ const { currentTheme, toggleTheme } = useTheme();
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 12px;
     max-width: var(--uw-breakpoint-xl);
     margin: 0 auto;
     padding: 8px 16px;
 
     @media (min-width: 40rem) {
         padding: 8px 24px;
+    }
+}
+
+.headerLeft {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+
+    @media (min-width: 40rem) {
+        gap: 20px;
     }
 }
 
@@ -81,6 +113,7 @@ const { currentTheme, toggleTheme } = useTheme();
     padding: 4px 8px;
     height: 36px;
     box-sizing: border-box;
+    flex-shrink: 0;
 
     &:hover {
         .logoIcon .iconSvg {
@@ -95,6 +128,38 @@ const { currentTheme, toggleTheme } = useTheme();
     &:focus-visible {
         outline: 2px solid var(--uw-focus-ring);
         outline-offset: 2px;
+    }
+}
+
+.headerNav {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.navLink {
+    display: inline-flex;
+    align-items: center;
+    height: 36px;
+    font-family: var(--uw-font-mono, monospace);
+    font-size: var(--uw-font-size-xs);
+    color: var(--uw-fg-muted);
+    text-decoration: none;
+    transition: color 0.15s ease;
+
+    &:hover {
+        color: var(--uw-fg-heading);
+    }
+
+    &.active {
+        color: var(--uw-fg-link);
+        font-weight: var(--uw-font-weight-semibold);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--uw-focus-ring);
+        outline-offset: 2px;
+        border-radius: var(--uw-radius-xs);
     }
 }
 
