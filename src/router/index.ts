@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from "vue-router";
 import homeView from "../views/homeView.vue";
 import notFoundView from "../views/notFoundView.vue";
+import projectDossierView from "../views/projectDossierView.vue";
 import { Routes } from "./routes";
 
 export const router = createRouter({
@@ -11,6 +12,12 @@ export const router = createRouter({
             component: homeView,
             name: Routes.Home,
             meta: { title: "Home" },
+        },
+        {
+            path: "/projects/:repo",
+            component: projectDossierView,
+            name: Routes.ProjectDossier,
+            meta: { title: "Project" },
         },
         {
             path: "/:pathMatch(.*)*",

@@ -55,12 +55,12 @@ describe("readmeRenderer", () => {
         const pre = wrapper?.querySelector("pre");
         const button =
             wrapper?.querySelector<HTMLButtonElement>(".copyCodeButton");
-        const statusRegion = mounted.host.querySelector('[role="status"]');
 
         expect(wrapper).not.toBeNull();
         expect(pre?.getAttribute("tabindex")).toBe("0");
         expect(button?.textContent).toBe("Copy");
         expect(button?.getAttribute("aria-label")).toBe("Copy code");
+        expect(mounted.host.querySelector('[role="status"]')).toBeNull();
 
         button?.click();
         await Promise.resolve();
@@ -70,9 +70,6 @@ describe("readmeRenderer", () => {
         expect(button?.textContent).toBe("Copied");
         expect(button?.getAttribute("aria-label")).toBe("Copied code");
         expect(button?.classList.contains("copied")).toBe(true);
-        expect(statusRegion?.textContent?.trim()).toBe(
-            "Code copied to clipboard.",
-        );
         expect(useToast().toasts.value).toContainEqual(
             expect.objectContaining({
                 type: ToastType.Success,
@@ -86,7 +83,6 @@ describe("readmeRenderer", () => {
         expect(button?.textContent).toBe("Copy");
         expect(button?.getAttribute("aria-label")).toBe("Copy code");
         expect(button?.classList.contains("copied")).toBe(false);
-        expect(statusRegion?.textContent?.trim()).toBe("");
 
         mounted.markdown.value = "```ts\nconst x = 1;\n```";
         await nextTick();
@@ -109,7 +105,6 @@ describe("readmeRenderer", () => {
 
         const button =
             mounted.host.querySelector<HTMLButtonElement>(".copyCodeButton");
-        const statusRegion = mounted.host.querySelector('[role="status"]');
 
         button?.click();
         await Promise.resolve();
@@ -119,7 +114,6 @@ describe("readmeRenderer", () => {
         expect(button?.textContent).toBe("Failed");
         expect(button?.getAttribute("aria-label")).toBe("Failed to copy code");
         expect(button?.classList.contains("copyFailed")).toBe(true);
-        expect(statusRegion?.textContent?.trim()).toBe("Failed to copy code.");
         expect(useToast().toasts.value).toContainEqual(
             expect.objectContaining({
                 type: ToastType.Error,

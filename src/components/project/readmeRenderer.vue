@@ -10,7 +10,6 @@ const { successToast, errorToast } = useToast();
 
 const containerRef = ref<HTMLElement | null>(null);
 const renderedHtml = computed(() => renderReadme(props.markdown));
-const copyAnnouncement = ref("");
 const copyTimers = new Map<HTMLButtonElement, ReturnType<typeof setTimeout>>();
 const enhancedElements = new WeakSet<HTMLElement>();
 let renderGeneration = 0;
@@ -20,7 +19,6 @@ function clearCopyTimers(): void {
         clearTimeout(timer);
     }
     copyTimers.clear();
-    copyAnnouncement.value = "";
 }
 
 function resetCopyButton(button: HTMLButtonElement): void {
@@ -43,14 +41,12 @@ function setCopyResult(
         button.setAttribute("aria-label", "Copied code");
         button.classList.add("copied");
         button.classList.remove("copyFailed");
-        copyAnnouncement.value = "Code copied to clipboard.";
         successToast("Code copied to clipboard.");
     } else {
         button.textContent = "Failed";
         button.setAttribute("aria-label", "Failed to copy code");
         button.classList.add("copyFailed");
         button.classList.remove("copied");
-        copyAnnouncement.value = "Failed to copy code.";
         errorToast("Failed to copy code.");
     }
 
@@ -65,9 +61,6 @@ function setCopyResult(
             return;
         }
         resetCopyButton(button);
-        if (copyTimers.size === 0) {
-            copyAnnouncement.value = "";
-        }
     }, COPY_RESET_DELAY_MS);
 
     copyTimers.set(button, timer);
@@ -166,9 +159,6 @@ onBeforeUnmount(() => {
 
 <template>
     <div class="readmeContainer">
-        <span class="srOnly" role="status" aria-live="polite">
-            {{ copyAnnouncement }}
-        </span>
         <article
             ref="containerRef"
             class="readmeContent"
@@ -178,18 +168,6 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped lang="scss">
-.srOnly {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-    border: 0;
-}
-
 .readmeContainer {
     display: block;
     width: 100%;
@@ -204,8 +182,8 @@ onBeforeUnmount(() => {
     max-width: 100%;
     min-width: 0;
     color: var(--uw-fg-default);
-    font-size: var(--uw-font-size-base);
-    line-height: 1.7;
+    font-size: 0.9375rem;
+    line-height: 1.6;
     overflow-wrap: anywhere;
 
     :deep(> :first-child) {
@@ -227,29 +205,29 @@ onBeforeUnmount(() => {
         color: var(--uw-fg-heading);
         line-height: var(--uw-line-height-snug);
         letter-spacing: var(--uw-letter-spacing-tight);
-        margin: 1.65rem 0 0.7rem;
+        margin: 1.5rem 0 0.65rem;
     }
 
     :deep(h1) {
-        font-size: 1.625rem;
-        padding-bottom: 0.4rem;
+        font-size: 1.45rem;
+        padding-bottom: 0.35rem;
         border-bottom: 1px solid var(--uw-border-subtle);
     }
 
     :deep(h2) {
-        font-size: 1.3125rem;
-        padding-bottom: 0.3rem;
+        font-size: 1.2rem;
+        padding-bottom: 0.25rem;
         border-bottom: 1px solid var(--uw-border-subtle);
     }
 
     :deep(h3) {
-        font-size: 1.125rem;
+        font-size: 1.05rem;
     }
 
     :deep(h4),
     :deep(h5),
     :deep(h6) {
-        font-size: var(--uw-font-size-base);
+        font-size: 0.9375rem;
     }
 
     :deep(p) {
@@ -576,8 +554,8 @@ onBeforeUnmount(() => {
 
 @container readme (max-width: 38rem) {
     .readmeContent {
-        font-size: 0.9375rem;
-        line-height: 1.6;
+        font-size: var(--uw-font-size-sm);
+        line-height: 1.55;
 
         :deep(h1),
         :deep(h2),
@@ -585,27 +563,27 @@ onBeforeUnmount(() => {
         :deep(h4),
         :deep(h5),
         :deep(h6) {
-            margin: 1.35rem 0 0.55rem;
+            margin: 1.25rem 0 0.5rem;
         }
 
         :deep(h1) {
-            font-size: 1.35rem;
-            padding-bottom: 0.3rem;
-        }
-
-        :deep(h2) {
-            font-size: 1.15rem;
+            font-size: 1.275rem;
             padding-bottom: 0.25rem;
         }
 
+        :deep(h2) {
+            font-size: 1.1rem;
+            padding-bottom: 0.2rem;
+        }
+
         :deep(h3) {
-            font-size: 1.025rem;
+            font-size: 0.975rem;
         }
 
         :deep(h4),
         :deep(h5),
         :deep(h6) {
-            font-size: 0.9375rem;
+            font-size: var(--uw-font-size-sm);
         }
 
         :deep(p),

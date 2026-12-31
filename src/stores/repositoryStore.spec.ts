@@ -171,4 +171,61 @@ describe("useRepositoryStore", () => {
         expect(store.dossier?.slug).toBe("repo-b");
         expect(store.isLoading).toBe(false);
     });
+
+    it("resets isLoading immediately when abortDossierLoad is called during an in-flight request", async () => {
+        let resolveFirst:
+            | ((value: Awaited<ReturnType<typeof apiClient.GET>>) => void)
+            | undefined;
+        let rejectSecond: ((reason?: unknown) => void) | undefined;
+        let firstSignal: AbortSignal | undefined;
+        let secondSignal: AbortSignal | undefined;
+
+        vi.spyOn(apiClient, "GET")
+            .mockImplementationOnce(((_path: unknown, init?: { signal?: AbortSignal }) => {
+                firstSignal = init?.signal;
+                return new Promise((resolve) => {
+                    resolveFirst = resolve;
+                });
+            }) as unknown as typeof apiClient.GET)
+            .mockImplementationOnce(((_path: unknown, init?: { signal?: AbortSignal }) => {
+                secondSignal = init?.signal;
+                return new Promise((_resolve, reject) => {
+                    rejectSecond = reject;
+                });
+            }) as unknown as typeof apiClient.GET);
+
+        const store = useRepositoryStore();
+
+        const firstRequest = store.loadDossier("repo-a");
+        expect(store.isLoading).toBe(true);
+
+        store.abortDossierLoad();
+        expect(firstSignal?.aborted).toBe(true);
+        expect(store.isLoading).toBe(false);
+
+        resolveFirst?.({
+            data: createDossierFixture({ slug: "repo-a" }),
+            error: undefined,
+            response: new Response(null, { status: 200 }),
+        } as Awaited<ReturnType<typeof apiClient.GET>>);
+        await firstRequest;
+
+        expect(store.isLoading).toBe(false);
+        expect(store.dossier).toBeNull();
+        expect(store.errorMessage).toBeNull();
+
+        const secondRequest = store.loadDossier("repo-b");
+        expect(store.isLoading).toBe(true);
+
+        store.abortDossierLoad();
+        expect(secondSignal?.aborted).toBe(true);
+        expect(store.isLoading).toBe(false);
+
+        rejectSecond?.(new DOMException("Aborted", "AbortError"));
+        await secondRequest;
+
+        expect(store.isLoading).toBe(false);
+        expect(store.dossier).toBeNull();
+        expect(store.errorMessage).toBeNull();
+    });
 });
