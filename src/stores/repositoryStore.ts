@@ -1,7 +1,7 @@
 import { defineStore } from "pinia";
 import { ref } from "vue";
 import { apiClient } from "../api/apiClient";
-import type { RepositoryDossier } from "../api/repositoryTypes";
+import type { RepositoryDossier, RepositorySummary } from "../api/repositoryTypes";
 
 export const useRepositoryStore = defineStore("repository", () => {
     const isLoading = ref(false);
@@ -12,6 +12,14 @@ export const useRepositoryStore = defineStore("repository", () => {
 
     let activeController: AbortController | null = null;
     const dossierBySlug = new Map<string, RepositoryDossier>();
+
+    const repositories = ref<RepositorySummary[]>([]);
+    const isListLoading = ref(false);
+    const listErrorMessage = ref<string | null>(null);
+    const canRetryList = ref(false);
+    const hasLoadedList = ref(false);
+
+    let activeListController: AbortController | null = null;
 
     function abortDossierLoad(): void {
         activeController?.abort();
@@ -84,6 +92,66 @@ export const useRepositoryStore = defineStore("repository", () => {
         }
     }
 
+    function abortRepositoriesLoad(): void {
+        activeListController?.abort();
+        activeListController = null;
+        isListLoading.value = false;
+    }
+
+    async function loadRepositories(force = false): Promise<void> {
+        abortRepositoriesLoad();
+
+        listErrorMessage.value = null;
+        canRetryList.value = false;
+
+        if (!force && hasLoadedList.value) {
+            isListLoading.value = false;
+            return;
+        }
+
+        const controller = new AbortController();
+        activeListController = controller;
+        isListLoading.value = true;
+
+        try {
+            const { data } = await apiClient.GET("/api/repositories", {
+                params: {
+                    query: {
+                        sort: "updated",
+                        includeArchived: "true",
+                    },
+                },
+                signal: controller.signal,
+            });
+            if (controller.signal.aborted) {
+                return;
+            }
+
+            if (data) {
+                repositories.value = data.repositories;
+                hasLoadedList.value = true;
+            }
+            else {
+                listErrorMessage.value = "Could not load repositories.";
+                canRetryList.value = true;
+            }
+        }
+        catch {
+            if (controller.signal.aborted) {
+                return;
+            }
+
+            listErrorMessage.value = "Could not reach unwreck-api.";
+            canRetryList.value = true;
+        }
+        finally {
+            if (activeListController === controller) {
+                isListLoading.value = false;
+                activeListController = null;
+            }
+        }
+    }
+
     return {
         isLoading,
         dossier,
@@ -92,5 +160,12 @@ export const useRepositoryStore = defineStore("repository", () => {
         isNotFound,
         loadDossier,
         abortDossierLoad,
+        repositories,
+        isListLoading,
+        listErrorMessage,
+        canRetryList,
+        hasLoadedList,
+        loadRepositories,
+        abortRepositoriesLoad,
     };
 });
