@@ -209,9 +209,7 @@ describe("projectDossierView", () => {
         await Promise.resolve();
         await nextTick();
 
-        expect(mounted.host.textContent).toContain(
-            'No repository found for slug "ghost"',
-        );
+        expect(mounted.host.textContent).toContain("Repository not found.");
         expect(mounted.host.querySelector(".retryButton")).toBeNull();
 
         mounted.unmount();
