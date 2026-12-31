@@ -22,7 +22,6 @@ function getToastRole(type: ToastType): "alert" | "status" {
 <template>
     <div
         class="toastContainer"
-        aria-live="polite"
         aria-label="Notifications"
         role="region"
     >

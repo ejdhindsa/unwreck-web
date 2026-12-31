@@ -15,6 +15,7 @@ export const useRepositoryStore = defineStore("repository", () => {
     function abortDossierLoad(): void {
         activeController?.abort();
         activeController = null;
+        isLoading.value = false;
     }
 
     async function loadDossier(rawSlug: string, force = false): Promise<void> {
@@ -73,7 +74,7 @@ export const useRepositoryStore = defineStore("repository", () => {
             canRetry.value = true;
         }
         finally {
-            if (!controller.signal.aborted) {
+            if (activeController === controller) {
                 isLoading.value = false;
                 activeController = null;
             }
