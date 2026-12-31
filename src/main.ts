@@ -6,9 +6,10 @@ import "@fontsource/ubuntu-mono/700.css";
 import "@unwreck/core/css";
 import "@unwreck/core/palettes/unburnt";
 import "@unwreck/core/palettes/unlit";
+import { createPinia } from "pinia";
 import { createApp } from "vue";
 import app from "./app.vue";
 import { router } from "./router";
 import "./styles/main.scss";
 
-createApp(app).use(router).mount("#app");
+createApp(app).use(createPinia()).use(router).mount("#app");
