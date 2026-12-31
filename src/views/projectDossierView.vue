@@ -9,12 +9,16 @@ import {
 } from "@lucide/vue";
 import { storeToRefs } from "pinia";
 import { computed, onBeforeUnmount, ref, watch } from "vue";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
+import archivedBanner from "../components/project/archivedBanner.vue";
 import commitFallbackList from "../components/project/commitFallbackList.vue";
 import projectDossierSkeleton from "../components/project/projectDossierSkeleton.vue";
+import projectMetadataFallback from "../components/project/projectMetadataFallback.vue";
 import pullRequestList from "../components/project/pullRequestList.vue";
 import readmeRenderer from "../components/project/readmeRenderer.vue";
+import { Routes } from "../router/routes";
 import { useRepositoryStore } from "../stores/repositoryStore";
+import notFoundView from "./notFoundView.vue";
 import {
     formatNumber,
     formatRelativeTime,
@@ -27,19 +31,20 @@ const MAX_PULL_REQUESTS = 10;
 const MAX_COMMITS = 5;
 
 const DossierTab = {
-    Readme: "readme",
+    Overview: "overview",
     PullRequests: "prs",
     Commits: "commits",
 } as const;
 type DossierTabValue = (typeof DossierTab)[keyof typeof DossierTab];
 
 const route = useRoute();
+const router = useRouter();
 const repositoryStore = useRepositoryStore();
-const { isLoading, dossier, errorMessage, canRetry } =
+const { isLoading, dossier, errorMessage, canRetry, isNotFound } =
     storeToRefs(repositoryStore);
 
 const showSkeleton = ref(false);
-const activeMobileTab = ref<DossierTabValue>(DossierTab.Readme);
+const activeMobileTab = ref<DossierTabValue>(DossierTab.Overview);
 let skeletonTimer: ReturnType<typeof setTimeout> | null = null;
 
 const hasReadme = computed(() =>
@@ -67,14 +72,37 @@ function normalizeSlug(param: string | string[] | undefined): string {
     return (Array.isArray(param) ? (param[0] ?? "") : (param ?? "")).trim();
 }
 
+async function syncDossier(
+    requestedSlug: string,
+    force = false,
+): Promise<void> {
+    await repositoryStore.loadDossier(requestedSlug, force);
+
+    if (normalizeSlug(route.params.repo) !== requestedSlug) {
+        return;
+    }
+
+    const canonicalSlug = repositoryStore.dossier?.slug;
+    if (canonicalSlug && canonicalSlug !== requestedSlug) {
+        void router.replace({
+            name: Routes.ProjectDossier,
+            params: {
+                repo: canonicalSlug,
+            },
+            query: route.query,
+            hash: route.hash,
+        });
+    }
+}
+
 function retryLoad(): void {
-    void repositoryStore.loadDossier(normalizeSlug(route.params.repo), true);
+    void syncDossier(normalizeSlug(route.params.repo), true);
 }
 
 watch(
     () => route.params.repo,
     (nextRepo) => {
-        void repositoryStore.loadDossier(normalizeSlug(nextRepo));
+        void syncDossier(normalizeSlug(nextRepo));
     },
     { immediate: true },
 );
@@ -103,9 +131,7 @@ watch(
 watch(
     () => dossier.value?.id,
     () => {
-        activeMobileTab.value = hasReadme.value
-            ? DossierTab.Readme
-            : DossierTab.PullRequests;
+        activeMobileTab.value = DossierTab.Overview;
     },
     { immediate: true },
 );
@@ -117,7 +143,9 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div class="dossierContainer">
+    <notFoundView v-if="!isLoading && isNotFound" />
+
+    <div v-else class="dossierContainer">
         <projectDossierSkeleton v-if="isLoading && showSkeleton" />
 
         <div
@@ -146,6 +174,8 @@ onBeforeUnmount(() => {
         </div>
 
         <div v-else class="dossierContent">
+            <archivedBanner v-if="dossier.isArchived" />
+
             <header class="dossierHeader">
                 <div class="titleRow">
                     <h1 class="repoName">{{ dossier.name }}</h1>
@@ -265,14 +295,13 @@ onBeforeUnmount(() => {
                 aria-label="Dossier sections"
             >
                 <button
-                    v-if="hasReadme"
                     type="button"
                     class="mobileTab"
-                    :class="{ active: activeMobileTab === DossierTab.Readme }"
-                    :aria-pressed="activeMobileTab === DossierTab.Readme"
-                    @click="activeMobileTab = DossierTab.Readme"
+                    :class="{ active: activeMobileTab === DossierTab.Overview }"
+                    :aria-pressed="activeMobileTab === DossierTab.Overview"
+                    @click="activeMobileTab = DossierTab.Overview"
                 >
-                    <span>README</span>
+                    <span>{{ hasReadme ? "README" : "Overview" }}</span>
                 </button>
 
                 <button
@@ -304,7 +333,7 @@ onBeforeUnmount(() => {
 
             <div
                 class="activityGrid"
-                :class="{ mobileHidden: activeMobileTab === DossierTab.Readme }"
+                :class="{ mobileHidden: activeMobileTab === DossierTab.Overview }"
             >
                 <div
                     class="activityColumn"
@@ -330,7 +359,7 @@ onBeforeUnmount(() => {
                 v-if="hasReadme && dossier.readmeMarkdown"
                 class="readmeSection"
                 :class="{
-                    mobileHidden: activeMobileTab !== DossierTab.Readme,
+                    mobileHidden: activeMobileTab !== DossierTab.Overview,
                 }"
             >
                 <div class="sectionHeader">
@@ -349,6 +378,14 @@ onBeforeUnmount(() => {
                     <readmeRenderer :markdown="dossier.readmeMarkdown" />
                 </div>
             </section>
+
+            <projectMetadataFallback
+                v-else
+                :dossier="dossier"
+                :class="{
+                    mobileHidden: activeMobileTab !== DossierTab.Overview,
+                }"
+            />
         </div>
     </div>
 </template>
