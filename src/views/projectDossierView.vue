@@ -153,6 +153,7 @@ watch(
             applyPageMeta({
                 title: NOT_FOUND_TITLE,
                 description: NOT_FOUND_DESCRIPTION,
+                canonicalPath: null,
             });
             return;
         }
@@ -164,6 +165,7 @@ watch(
                     currentDossier.name,
                     currentDossier.description,
                 ),
+                canonicalPath: `/projects/${encodeURIComponent(currentDossier.slug)}`,
             });
         }
     },
