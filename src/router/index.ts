@@ -88,6 +88,7 @@ export function createAppRouter(
         applyPageMeta({
             title: to.meta.title,
             description: to.meta.description,
+            canonicalPath: to.name === Routes.NotFound ? null : to.path,
         });
     });
 

@@ -9,6 +9,7 @@ import {
     applyPageMeta,
     NOT_FOUND_DESCRIPTION,
     NOT_FOUND_TITLE,
+    SITE_ORIGIN,
 } from "../utils/pageMeta";
 import projectDossierView from "./projectDossierView.vue";
 
@@ -97,6 +98,7 @@ async function mountDossierAt(path: string) {
         applyPageMeta({
             title: to.meta.title,
             description: to.meta.description,
+            canonicalPath: to.path,
         });
     });
 
@@ -134,7 +136,7 @@ describe("projectDossierView", () => {
         document.body.innerHTML = "";
         document.title = "";
         for (const tag of document.head.querySelectorAll(
-            'meta[name="description"]',
+            'meta[name="description"], link[rel="canonical"]',
         )) {
             tag.remove();
         }
@@ -527,11 +529,16 @@ describe("projectDossierView", () => {
                 'meta[name="description"]',
             )?.content,
         ).toBe("Backend service for unwreck.dev");
+        expect(
+            document.head
+                .querySelector<HTMLLinkElement>('link[rel="canonical"]')
+                ?.getAttribute("href"),
+        ).toBe(`${SITE_ORIGIN}/projects/new-slug`);
 
         mounted.unmount();
     });
 
-    it("updates document title and description for loaded dossiers, missing descriptions, and 404s", async () => {
+    it("updates document title, description, and canonical link for loaded dossiers, missing descriptions, and 404s", async () => {
         vi.spyOn(apiClient, "GET")
             .mockResolvedValueOnce({
                 data: createDossierFixture({
@@ -570,8 +577,13 @@ describe("projectDossierView", () => {
                 'meta[name="description"]',
             )?.content,
         ).toBe("Fastify API powering unwreck.dev");
+        expect(
+            document.head
+                .querySelector<HTMLLinkElement>('link[rel="canonical"]')
+                ?.getAttribute("href"),
+        ).toBe(`${SITE_ORIGIN}/projects/unwreck-api`);
 
-        await mounted.router.push("/projects/minimal-repo");
+        await mounted.router.push("/projects/minimal-repo?lens=recruiter");
         await Promise.resolve();
         await Promise.resolve();
         await nextTick();
@@ -584,6 +596,11 @@ describe("projectDossierView", () => {
         ).toBe(
             "README, merged pull requests, and recent commits for minimal-repo on unwreck.dev.",
         );
+        expect(
+            document.head
+                .querySelector<HTMLLinkElement>('link[rel="canonical"]')
+                ?.getAttribute("href"),
+        ).toBe(`${SITE_ORIGIN}/projects/minimal-repo`);
 
         await mounted.router.push("/projects/missing-repo");
         await Promise.resolve();
@@ -596,6 +613,9 @@ describe("projectDossierView", () => {
                 'meta[name="description"]',
             )?.content,
         ).toBe(NOT_FOUND_DESCRIPTION);
+        expect(
+            document.head.querySelector('link[rel="canonical"]'),
+        ).toBeNull();
 
         mounted.unmount();
     });
