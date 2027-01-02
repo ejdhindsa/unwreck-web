@@ -11,5 +11,8 @@ import { createApp } from "vue";
 import app from "./app.vue";
 import { router } from "./router";
 import "./styles/main.scss";
+import { initThemeFavicon } from "./utils/favicon";
+
+initThemeFavicon();
 
 createApp(app).use(createPinia()).use(router).mount("#app");
