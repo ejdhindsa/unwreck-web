@@ -1,209 +1,247 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
-import { apiClient } from "../api/apiClient";
+import { RotateCw } from "@lucide/vue";
+import { storeToRefs } from "pinia";
+import { computed, onBeforeUnmount } from "vue";
+import type { RepositorySummary } from "../api/repositoryTypes";
+import skeletonBlock from "../components/common/skeletonBlock.vue";
+import operatorCard from "../components/home/operatorCard.vue";
+import pinnedReposShelf from "../components/home/pinnedReposShelf.vue";
+import recentReposList from "../components/home/recentReposList.vue";
+import { useOverviewStore } from "../stores/overviewStore";
+import { useRepositoryStore } from "../stores/repositoryStore";
 
-interface HealthPayload {
-    status: "ok" | "degraded";
-    database: string;
-    timestamp: string;
-}
+const RECENT_REPO_LIMIT = 5;
 
-const isLoading = ref(true);
-const health = ref<HealthPayload | null>(null);
-const errorMessage = ref<string | null>(null);
+const overviewStore = useOverviewStore();
+const {
+    operatorCard: operatorCardData,
+    pinnedRepositories,
+    isLoading: isOverviewLoading,
+    errorMessage: overviewErrorMessage,
+    canRetry: canRetryOverview,
+    hasLoaded: hasLoadedOverview,
+} = storeToRefs(overviewStore);
 
-onMounted(async () => {
-    try {
-        const { data, error } = await apiClient.GET("/health");
+const repositoryStore = useRepositoryStore();
+const {
+    repositories,
+    isListLoading,
+    listErrorMessage,
+    canRetryList,
+    hasLoadedList,
+} = storeToRefs(repositoryStore);
 
-        if (data) {
-            health.value = data;
-        } else if (error) {
-            health.value = error;
-        } else {
-            errorMessage.value = "API returned an unexpected response.";
+const recentRepositories = computed<RepositorySummary[]>(() => {
+    const recent: RepositorySummary[] = [];
+
+    for (const repo of repositories.value) {
+        if (repo.isArchived) {
+            continue;
         }
-    } catch {
-        errorMessage.value = "Could not reach unwreck-api.";
-    } finally {
-        isLoading.value = false;
+        recent.push(repo);
+        if (recent.length === RECENT_REPO_LIMIT) {
+            break;
+        }
     }
+
+    return recent;
+});
+
+const showPinnedColumn = computed(
+    () =>
+        isOverviewLoading.value ||
+        (!overviewErrorMessage.value &&
+            hasLoadedOverview.value &&
+            pinnedRepositories.value.length > 0),
+);
+
+void overviewStore.loadOverview();
+void repositoryStore.loadRepositories();
+
+onBeforeUnmount(() => {
+    overviewStore.abortOverviewLoad();
+    repositoryStore.abortRepositoriesLoad();
 });
 </script>
 
 <template>
     <div class="homeContainer">
-        <section class="heroSection">
-            <h1 class="heroTitle">
-                unwreck<span class="brandAccent">.dev</span>
-            </h1>
-            <p class="heroSubtitle">
-                Personal engineering hub &amp; live service index.
-            </p>
-        </section>
-
-        <section class="statusPanel">
-            <div class="statusBar">
-                <span class="badge">GET /health</span>
-
-                <span v-if="isLoading" class="statusValue muted">
-                    Checking API...
-                </span>
-
-                <div v-else-if="health" class="statusMetrics">
-                    <span class="metric">
-                        <span class="dot" :class="health.status" />
-                        <span>api: {{ health.status }}</span>
-                    </span>
-                    <span class="divider">/</span>
-                    <span class="metric">
-                        <span>db: {{ health.database }}</span>
-                    </span>
-                </div>
-
-                <span v-else class="statusValue error">
-                    <span class="dot unreachable" />
-                    <span>{{ errorMessage }}</span>
-                </span>
+        <div class="operatorSlot">
+            <div
+                v-if="isOverviewLoading"
+                class="operatorSkeleton"
+                role="status"
+                aria-label="Loading operator card"
+            >
+                <skeletonBlock width="14rem" height="1.5rem" />
+                <skeletonBlock width="78%" height="0.95rem" />
+                <skeletonBlock width="11rem" height="0.8rem" />
             </div>
 
-            <p v-if="health" class="timestamp">
-                last checked {{ health.timestamp }}
-            </p>
-        </section>
+            <div
+                v-else-if="overviewErrorMessage"
+                class="errorPanel"
+                role="alert"
+            >
+                <p class="errorText">{{ overviewErrorMessage }}</p>
+                <button
+                    v-if="canRetryOverview"
+                    type="button"
+                    class="retryButton"
+                    @click="overviewStore.loadOverview(true)"
+                >
+                    <RotateCw :size="14" :stroke-width="2" aria-hidden="true" />
+                    <span>Retry</span>
+                </button>
+            </div>
+
+            <operatorCard
+                v-else-if="operatorCardData"
+                :card="operatorCardData"
+            />
+        </div>
+
+        <div
+            class="reposGrid"
+            :class="{ singleColumn: !showPinnedColumn }"
+        >
+            <div v-if="showPinnedColumn" class="gridSlot">
+                <pinnedReposShelf
+                    :repositories="pinnedRepositories"
+                    :is-loading="isOverviewLoading"
+                />
+            </div>
+
+            <div class="gridSlot">
+                <recentReposList
+                    :repositories="recentRepositories"
+                    :is-loading="isListLoading"
+                    :error-message="listErrorMessage"
+                    :can-retry="canRetryList"
+                    :has-loaded="hasLoadedList"
+                    @retry="repositoryStore.loadRepositories(true)"
+                />
+            </div>
+        </div>
     </div>
 </template>
 
 <style scoped lang="scss">
 .homeContainer {
     width: 100%;
-    max-width: min(44rem, 92vw);
+    max-width: var(--uw-breakpoint-xl);
     margin: 0 auto;
-    padding: 2.5rem 1rem 4rem;
+    padding: 1.25rem 16px 2.5rem;
     display: flex;
     flex-direction: column;
-    align-items: center;
+    gap: 1.35rem;
+    box-sizing: border-box;
+    container-type: inline-size;
+    container-name: homePage;
 
     @media (min-width: 40rem) {
-        padding: 4rem 1rem 5rem;
+        padding: 1.25rem 24px 1.5rem;
+        gap: 1.25rem;
+    }
+
+    @media (min-width: 56rem) and (min-height: 34rem) {
+        height: calc(100dvh - 7rem);
+        overflow: hidden;
     }
 }
 
-.heroSection {
-    text-align: center;
-    margin-bottom: 2.75rem;
-
-    @media (min-width: 40rem) {
-        margin-bottom: 3.5rem;
-    }
-}
-
-.heroTitle {
-    font-family: var(--uw-font-display, sans-serif);
-    font-size: clamp(2rem, 6vw, 3rem);
-    font-weight: 700;
-    line-height: 1.15;
-    letter-spacing: -0.02em;
-    color: var(--uw-fg-heading);
-    margin-bottom: 0.5rem;
-
-    .brandAccent {
-        color: var(--uw-brand-solid);
-    }
-}
-
-.heroSubtitle {
-    font-family: var(--uw-font-mono, monospace);
-    font-size: 0.9375rem;
-    color: var(--uw-fg-muted);
-    line-height: 1.5;
-    margin: 0;
-}
-
-.statusPanel {
+.operatorSlot {
     width: 100%;
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
+    flex-shrink: 0;
 }
 
-.statusBar {
+.operatorSkeleton {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+    padding: 1.35rem 1.5rem;
+    background: var(--uw-bg-subtle);
+    border: 1px solid var(--uw-border-default);
+    border-radius: var(--uw-radius-md);
+    box-shadow: inset 4px 0 0 var(--uw-brand-solid);
+}
+
+.reposGrid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.75rem;
+    align-items: stretch;
+
+    @media (min-width: 56rem) and (min-height: 34rem) {
+        flex: 1;
+        min-height: 0;
+    }
+}
+
+.gridSlot {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+
+    @media (min-width: 56rem) and (min-height: 34rem) {
+        min-height: 0;
+        height: 100%;
+    }
+}
+
+@container homePage (min-width: 56rem) {
+    .reposGrid:not(.singleColumn) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1.5rem;
+    }
+}
+
+.errorPanel {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.75rem;
-    padding: 0.75rem 1rem;
+    gap: 0.75rem 1rem;
+    padding: 1rem 1.25rem;
     background: var(--uw-bg-surface);
-    border: 2px solid var(--uw-border-default);
+    border: 2px solid var(--uw-danger-border);
     border-radius: var(--uw-radius-md);
+}
+
+.errorText {
+    margin: 0;
     font-family: var(--uw-font-mono, monospace);
-    font-size: 0.8125rem;
+    font-size: var(--uw-font-size-sm);
+    color: var(--uw-danger-fg);
 }
 
-.badge {
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: var(--uw-fg-muted);
-    background: var(--uw-bg-subtle);
-    padding: 0.125rem 0.5rem;
-    border-radius: var(--uw-radius-xs);
-    border: 1px solid var(--uw-border-subtle);
-    user-select: none;
-}
-
-.statusMetrics,
-.statusValue {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    color: var(--uw-fg-default);
-}
-
-.statusValue {
-    &.muted {
-        color: var(--uw-fg-muted);
-    }
-
-    &.error {
-        color: var(--uw-danger-fg);
-    }
-}
-
-.metric {
+.retryButton {
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-}
-
-.divider {
-    color: var(--uw-border-strong);
-}
-
-.dot {
-    width: 0.5rem;
-    height: 0.5rem;
-    border-radius: 50%;
-    flex-shrink: 0;
-
-    &.ok {
-        background: var(--uw-success-solid);
-    }
-
-    &.degraded {
-        background: var(--uw-warning-solid);
-    }
-
-    &.unreachable {
-        background: var(--uw-danger-solid);
-    }
-}
-
-.timestamp {
     font-family: var(--uw-font-mono, monospace);
-    font-size: 0.75rem;
-    color: var(--uw-fg-muted);
-    text-align: right;
-    margin: 0;
+    font-size: var(--uw-font-size-xs);
+    padding: 0.45rem 0.8rem;
+    color: var(--uw-fg-heading);
+    background: var(--uw-bg-subtle);
+    border: 1px solid var(--uw-border-control);
+    border-radius: var(--uw-radius-sm);
+    cursor: pointer;
+
+    &:hover {
+        background: var(--uw-bg-surface-hover);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--uw-focus-ring);
+        outline-offset: 2px;
+    }
+}
+
+@media (pointer: coarse) {
+    .retryButton {
+        min-height: 2.75rem;
+        padding: 0.5rem 0.9rem;
+    }
 }
 </style>
