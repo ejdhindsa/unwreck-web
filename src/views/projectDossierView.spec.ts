@@ -5,6 +5,11 @@ import { createMemoryHistory, createRouter, RouterView } from "vue-router";
 import { apiClient } from "../api/apiClient";
 import type { RepositoryDossier } from "../api/repositoryTypes";
 import { Routes } from "../router/routes";
+import {
+    applyPageMeta,
+    NOT_FOUND_DESCRIPTION,
+    NOT_FOUND_TITLE,
+} from "../utils/pageMeta";
 import projectDossierView from "./projectDossierView.vue";
 
 function createDossierFixture(
@@ -76,8 +81,23 @@ async function mountDossierAt(path: string) {
                 path: "/projects/:repo",
                 name: Routes.ProjectDossier,
                 component: projectDossierView,
+                meta: {
+                    title: "Project",
+                    description:
+                        "Repository README, merged pull requests, and recent commits on unwreck.dev.",
+                },
             },
         ],
+    });
+
+    router.afterEach((to, _from, failure) => {
+        if (failure) {
+            return;
+        }
+        applyPageMeta({
+            title: to.meta.title,
+            description: to.meta.description,
+        });
     });
 
     await router.push(path);
@@ -112,6 +132,12 @@ describe("projectDossierView", () => {
         vi.restoreAllMocks();
         vi.useRealTimers();
         document.body.innerHTML = "";
+        document.title = "";
+        for (const tag of document.head.querySelectorAll(
+            'meta[name="description"]',
+        )) {
+            tag.remove();
+        }
     });
 
     it("delays showing the skeleton for 150ms and renders README, at most 10 PRs, and at most 5 commits", async () => {
@@ -495,6 +521,81 @@ describe("projectDossierView", () => {
 
         expect(getSpy).toHaveBeenCalledTimes(1);
         expect(mounted.host.textContent).toContain("new-slug");
+        expect(document.title).toBe("new-slug | unwreck.dev");
+        expect(
+            document.head.querySelector<HTMLMetaElement>(
+                'meta[name="description"]',
+            )?.content,
+        ).toBe("Backend service for unwreck.dev");
+
+        mounted.unmount();
+    });
+
+    it("updates document title and description for loaded dossiers, missing descriptions, and 404s", async () => {
+        vi.spyOn(apiClient, "GET")
+            .mockResolvedValueOnce({
+                data: createDossierFixture({
+                    id: "repo-described",
+                    slug: "unwreck-api",
+                    name: "unwreck-api",
+                    description: "Fastify API powering unwreck.dev",
+                }),
+                error: undefined,
+                response: new Response(null, { status: 200 }),
+            } as Awaited<ReturnType<typeof apiClient.GET>>)
+            .mockResolvedValueOnce({
+                data: createDossierFixture({
+                    id: "repo-no-desc",
+                    slug: "minimal-repo",
+                    name: "minimal-repo",
+                    description: null,
+                }),
+                error: undefined,
+                response: new Response(null, { status: 200 }),
+            } as Awaited<ReturnType<typeof apiClient.GET>>)
+            .mockResolvedValueOnce({
+                data: undefined,
+                error: undefined,
+                response: new Response(null, { status: 404 }),
+            } as Awaited<ReturnType<typeof apiClient.GET>>);
+
+        const mounted = await mountDossierAt("/projects/unwreck-api");
+        await Promise.resolve();
+        await Promise.resolve();
+        await nextTick();
+
+        expect(document.title).toBe("unwreck-api | unwreck.dev");
+        expect(
+            document.head.querySelector<HTMLMetaElement>(
+                'meta[name="description"]',
+            )?.content,
+        ).toBe("Fastify API powering unwreck.dev");
+
+        await mounted.router.push("/projects/minimal-repo");
+        await Promise.resolve();
+        await Promise.resolve();
+        await nextTick();
+
+        expect(document.title).toBe("minimal-repo | unwreck.dev");
+        expect(
+            document.head.querySelector<HTMLMetaElement>(
+                'meta[name="description"]',
+            )?.content,
+        ).toBe(
+            "README, merged pull requests, and recent commits for minimal-repo on unwreck.dev.",
+        );
+
+        await mounted.router.push("/projects/missing-repo");
+        await Promise.resolve();
+        await Promise.resolve();
+        await nextTick();
+
+        expect(document.title).toBe(`${NOT_FOUND_TITLE} | unwreck.dev`);
+        expect(
+            document.head.querySelector<HTMLMetaElement>(
+                'meta[name="description"]',
+            )?.content,
+        ).toBe(NOT_FOUND_DESCRIPTION);
 
         mounted.unmount();
     });

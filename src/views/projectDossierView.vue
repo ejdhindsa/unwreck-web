@@ -24,6 +24,12 @@ import {
     formatRelativeTime,
     formatShortDate,
 } from "../utils/formatters";
+import {
+    applyPageMeta,
+    formatDossierDescription,
+    NOT_FOUND_DESCRIPTION,
+    NOT_FOUND_TITLE,
+} from "../utils/pageMeta";
 import { sanitizeExternalUrl } from "../utils/url";
 
 const SKELETON_REVEAL_DELAY_MS = 150;
@@ -134,6 +140,34 @@ watch(
         activeMobileTab.value = DossierTab.Overview;
     },
     { immediate: true },
+);
+
+watch(
+    [dossier, isLoading, isNotFound, () => route.fullPath],
+    ([currentDossier, loading, notFound]) => {
+        if (route.name !== Routes.ProjectDossier || loading) {
+            return;
+        }
+
+        if (notFound) {
+            applyPageMeta({
+                title: NOT_FOUND_TITLE,
+                description: NOT_FOUND_DESCRIPTION,
+            });
+            return;
+        }
+
+        if (currentDossier) {
+            applyPageMeta({
+                title: currentDossier.name,
+                description: formatDossierDescription(
+                    currentDossier.name,
+                    currentDossier.description,
+                ),
+            });
+        }
+    },
+    { immediate: true, flush: "post" },
 );
 
 onBeforeUnmount(() => {
